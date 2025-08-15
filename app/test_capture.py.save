@@ -1,0 +1,30 @@
+import cv2
+import os
+import datetime
+from app.config import IMG_DIR
+
+# Ensure the output directory exists
+os.makedirs(IMG_DIR, exist_ok=True)
+
+# Open the webcam (video0)
+cap = cv2.VideoCapture(0)
+
+if not cap.isOpened():
+    print("Could not open webcam!")
+    exit()
+
+print("Webcam opened successfully. Press 'c' to capture, 'q' to quit...")
+
+    ret, frame = cap.read()
+    if not ret:
+        print("Could not read frame from webcam!")
+        break
+
+        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = os.path.join(IMG_DIR, f"capture_{ts}.jpg")
+        cv2.imwrite(filename, frame)
+        print(f"Image saved: {filena
+
+cap.release()
+cv2.destroyAllWindows()
+

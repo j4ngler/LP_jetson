@@ -1,0 +1,65 @@
+import threading, time, logging, queue
+from .capture import frames
+from .detector import detect_plate
+from .trt_infer import ocr_plate
+from .db import init_schema, save_plate
+from .mqtt_client import publish_plate
+from .utils import cleanup_old
+from .config import DETECT_EVERY_SEC, IMG_DIR, KEEP_DAYS
+
+log = logging.getLogger("scheduler")
+
+# Queue trung gian
+q_detect = queue.Queue(maxsize=10)   # từ capture sang detect
+q_ocr = queue.Queue(maxsize=20)      # từ detect sang OCR
+
+def _capture_loop():
+    """Đọc camera liên tục và đưa frame vào q_detect"""
+    log.info("Capture loop started.")
+    for frame in frames():
+        if not q_detect.full():
+            q_detect.put(frame)
+
+def _detect_loop():
+    """Mỗi DETECT_EVERY_SEC lấy 1 frame, detect biển số => q_ocr"""
+    log.info("Detect loop started.")
+    while True:
+y        frame = q_detect.get()
+        plates = detect_plate(frame)   # trả về list crop ảnh biển số
+        for plate_img in plates:
+            if not q_ocr.full():
+                q_ocr.put(plate_img)
+        time.sleep(DETECT_EVERY_SEC)
+
+def _ocr_loop():
+    """Nhận crop ảnh biển số, OCR, lưu DB + publish"""
+    log.info("OCR loop started.")
+    while True:
+        crop = q_ocr.get()
+        plate, img_path, ts = ocr_plate(crop)
+        save_plate(plate, img_path, ts)
+        publish_plate(plate, ts.isoformat())
+        log.info("Plate %s at %s", plate, ts)
+
+def _cleanup_loop():
+    """Xoá ảnh cũ 12h/lần"""
+    log.info("Cleanup loop started.")
+    while True:
+        cleanup_old(IMG_DIR, KEEP_DAYS)
+        time.sleep(3600 * 12)
+
+def run():
+    init_schema()
+    threads = [
+        threading.Thread(target=_capture_loop, daemon=True),
+        threading.Thread(target=_detect_loop, daemon=True),
+        threading.Thread(target=_ocr_loop, daemon=True),
+        threading.Thread(target=_cleanup_loop, daemon=True)
+    ]
+    for t in threads:
+        t.start()
+
+    log.info("Backend AI READY (3 luồng xử lý + cleanup) – Ctrl+C để dừng.")
+    while True:
+        time.sleep(1)
+

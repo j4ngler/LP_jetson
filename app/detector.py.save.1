@@ -1,0 +1,23 @@
+import cv2
+import numpy as np
+from datetime import datetime
+
+# load model YOLO/Detect ở đây (giả sử dùng cv2.dnn hoặc ultralytics)
+
+def detect_plate(frame):
+    """
+    Nhận frame (BGR), detect biển số, trả về list ảnh crop (numpy array).
+    """
+    crops = []
+
+    # TODO: gọi model detect biển số, lấy bounding boxes
+    # Ví dụ giả định bbox list [(x1,y1,x2,y2), ...]
+    bboxes = []  # detect từ model
+
+    for (x1, y1, x2, y2) in bboxes:
+        crop = frame[y1:y2, x1:x2]
+        if crop.size > 0:
+            crops.append(crop)
+
+    return crops
+

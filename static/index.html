@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Dashboard License Plate</title>
+  <style>
+    body { font-family: sans-serif; padding: 16px; }
+    #cam { width: 640px; height: 480px; background: #111; object-fit: contain; border: 1px solid #ccc; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+    th { background: #f5f5f5; text-align: left; }
+    .thumb { height: 64px; }
+  </style>
+</head>
+<body>
+  <h1>Live Camera Stream</h1>
+  <img id="cam" src="/stream" alt="camera stream" />
+
+  <h2 style="margin-top:24px;">Lịch sử nhận dạng</h2>
+  <table>
+    <thead>
+      <tr><th>Thời gian</th><th>Biển số</th><th>Ảnh</th></tr>
+    </thead>
+    <tbody id="hist"></tbody>
+  </table>
+
+  <script>
+    async function loadPlates() {
+      try {
+        const r = await fetch('/api/plates?limit=50', { cache: 'no-store' });
+        const data = await r.json();
+        const tb = document.getElementById('hist');
+        tb.innerHTML = '';
+        for (const row of data) {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td'); td1.textContent = row.ts || '';
+          const td2 = document.createElement('td'); td2.textContent = row.plate || row.plate_text || '';
+          const td3 = document.createElement('td');
+          const a = document.createElement('a');
+          a.href = (row.img_url || row.img_path || '').replace(/\\/g,'/'); a.target = '_blank';
+          const img = document.createElement('img'); img.className = 'thumb'; img.src = a.href;
+          a.appendChild(img); td3.appendChild(a);
+          tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+          tb.appendChild(tr);
+        }
+      } catch (_) {}
+    }
+    // refresh lịch sử mỗi 2s
+    loadPlates(); setInterval(loadPlates, 2000);
+  </script>
+</body>
+</html>

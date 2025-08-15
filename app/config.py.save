@@ -1,0 +1,21 @@
+	import os
+
+# Camera & xử lý
+RTSP_URL = int(os.getenv("RTSP_URL", "0"))
+DETECT_EVERY_SEC  = int(os.getenv("DETECT_EVERY_SEC", "5"))
+
+# Lưu ảnh
+IMG_DIR           = os.getenv("IMG_DIR", "data")
+KEEP_DAYS         = int(os.getenv("KEEP_DAYS", "15"))
+
+# MQTT
+MQTT_HOST  = os.getenv("MQTT_HOST", "123.30.140.221")
+MQTT_PORT  = int(os.getenv("MQTT_PORT", "1883"))
+MQTT_USER  = os.getenv("MQTT_USER", "iotuser")
+MQTT_PASS  = os.getenv("MQTT_PASS", "ecomes")
+MQTT_TOPIC = os.getenv("MQTT_TOPIC", "ai/license_plate")
+
+# DB (MongoDB)
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://mongodb:27017")
+MONGO_DB  = os.getenv("MONGO_DB", "license_plate")
+
